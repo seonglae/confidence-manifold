@@ -1,6 +1,7 @@
 """Confidence Manifold: Geometric analysis of confidence representations in LLMs."""
 
 from confidence_manifold.model import load_model, Extractor
+from confidence_manifold.detector import CentroidDetector
 from confidence_manifold.probe import (
     train_probe,
     evaluate_probe,
@@ -30,10 +31,11 @@ from confidence_manifold.sae import (
     PretrainedSAEResult,
 )
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 __all__ = [
     "load_model",
     "Extractor",
+    "CentroidDetector",
     "train_probe",
     "evaluate_probe",
     "ProbeResult",

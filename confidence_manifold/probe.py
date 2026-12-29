@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
 
@@ -12,6 +13,8 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, roc_auc_score
 from sklearn.model_selection import GroupKFold, StratifiedKFold
 from sklearn.preprocessing import StandardScaler
+
+from confidence_manifold.detector import CentroidDetector
 
 
 @dataclass
@@ -402,41 +405,51 @@ def nested_cross_validate(
 def fewshot_evaluation(
     X: Float[np.ndarray, "n dim"],
     y: np.ndarray,
-    n_shots: list[int] = [5, 25, 100, 200],
-    n_trials: int = 10,
+    groups: np.ndarray,
+    n_labels: Sequence[int] = (10, 25, 50, 100, 200, 400),
+    n_seeds: int = 5,
+    n_folds: int = 5,
     pls_dim: int = 8,
 ) -> dict[int, dict[str, float]]:
     """
-    Evaluate few-shot label efficiency.
+    Evaluate label efficiency of the centroid detector (protocol of the paper's Appendix F.2).
 
-    Returns dict mapping n_shots to {mean_auc, std_auc}.
+    In each GroupKFold split, scaler, PLS and centroids are fitted on n labeled
+    answers only, half of them incorrect, and tested on the held-out questions.
+
+    Args:
+        X: Hidden states (n_samples, hidden_dim)
+        y: Labels (1=correct, 0=incorrect)
+        groups: Question IDs, so that no question is in both training and test
+        n_labels: Numbers of labeled answers to try
+        n_seeds: Random draws of the labeled answers
+        n_folds: Number of folds
+        pls_dim: PLS dimensions
+
+    Returns:
+        Dict mapping the number of labels to {mean_auc, std_auc} over seeds
     """
+    splits = list(GroupKFold(n_splits=n_folds).split(X, y, groups))
     results = {}
-
-    for n in n_shots:
-        if 2 * n > len(y):
+    for n in n_labels:
+        if n > min(len(train_idx) for train_idx, _ in splits):
             continue
 
-        aucs = []
-        for seed in range(n_trials):
-            rng = np.random.RandomState(seed)
+        seed_aucs = []
+        for seed in range(n_seeds):
+            rng = np.random.default_rng(42 + seed)
+            fold_aucs = []
+            for train_idx, test_idx in splits:
+                incorrect, correct = (train_idx[y[train_idx] == c] for c in (0, 1))
+                n_incorrect = min(n // 2, len(incorrect))
+                labeled = np.concatenate([
+                    rng.choice(incorrect, n_incorrect, replace=False),
+                    rng.choice(correct, min(n - n_incorrect, len(correct)), replace=False),
+                ])
+                detector = CentroidDetector(pls_dim).fit(X[labeled], y[labeled])
+                fold_aucs.append(roc_auc_score(y[test_idx], detector.decision_function(X[test_idx])))
+            seed_aucs.append(np.mean(fold_aucs))
 
-            # Sample n per class
-            idx_pos = np.where(y == 1)[0]
-            idx_neg = np.where(y == 0)[0]
-            train_idx = np.concatenate([
-                rng.choice(idx_pos, min(n, len(idx_pos)), replace=False),
-                rng.choice(idx_neg, min(n, len(idx_neg)), replace=False),
-            ])
-            test_idx = np.array([i for i in range(len(y)) if i not in train_idx])
-
-            X_train, X_test = X[train_idx], X[test_idx]
-            y_train, y_test = y[train_idx], y[test_idx]
-
-            # Centroid classifier
-            probs = centroid_classifier(X_train, y_train, X_test)
-            aucs.append(roc_auc_score(y_test, probs))
-
-        results[n] = {"mean_auc": np.mean(aucs), "std_auc": np.std(aucs)}
+        results[n] = {"mean_auc": float(np.mean(seed_aucs)), "std_auc": float(np.std(seed_aucs))}
 
     return results

@@ -1,11 +1,11 @@
 [project]
 name = "confidence-manifold"
-version = "0.1.0"
-description = "Geometric analysis of confidence manifolds in LLMs"
+version = "0.2.0"
+description = "The Confidence Manifold: The Geometry of Correctness in LLM Representations (AAAI 2027)"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-authors = [{ name = "Seongiae Cho" }]
+authors = [{ name = "Seonglae Cho" }]
 keywords = ["llm", "interpretability", "confidence", "hallucination", "probing"]
 classifiers = [
     "Development Status :: 3 - Alpha",
