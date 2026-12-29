@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use this code or the centroid detector, please cite the paper."
+title: "The Confidence Manifold: The Geometry of Correctness in LLM Representations"
+type: software
+license: MIT
+repository-code: "https://github.com/seonglae/confidence-manifold"
+authors: &authors
+  - family-names: Cho
+    given-names: Seonglae
+  - family-names: Wu
+    given-names: Zekun
+  - family-names: Da Costa
+    given-names: Kleyton
+  - family-names: Koshiyama
+    given-names: Adriano
+preferred-citation:
+  type: conference-paper
+  title: "The Confidence Manifold: The Geometry of Correctness in LLM Representations"
+  authors: *authors
+  collection-title: "Proceedings of the AAAI Conference on Artificial Intelligence"
+  year: 2027
+  url: "https://arxiv.org/abs/2602.08159"
+  identifiers:
+    - type: other
+      value: "arXiv:2602.08159"
