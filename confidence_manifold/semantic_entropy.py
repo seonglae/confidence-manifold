@@ -47,8 +47,7 @@ def generate_multiple_responses(
     if device is None:
         device = str(next(model.parameters()).device)
 
-    prompt = f"Q: {question}
-A:"
+    prompt = f"Q: {question}\nA:"
     inputs = tokenizer(prompt, return_tensors="pt").to(device)
 
     responses: list[str] = []
